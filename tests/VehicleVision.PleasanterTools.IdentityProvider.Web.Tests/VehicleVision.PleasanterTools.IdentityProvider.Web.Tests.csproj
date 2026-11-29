@@ -18,7 +18,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
     <!-- 推移的依存（ITfoxtec.Identity.Saml2 経由）の脆弱性の修正版へ固定する -->
     <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.0" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>
