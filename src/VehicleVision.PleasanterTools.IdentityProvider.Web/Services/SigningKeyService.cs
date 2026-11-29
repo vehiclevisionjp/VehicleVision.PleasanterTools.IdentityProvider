@@ -37,7 +37,7 @@ public sealed class LoadedSigningKey(
 /// <summary>署名鍵の生成・読み込み・ローテーション。</summary>
 /// <remarks>
 /// <para>
-/// **秘密鍵は暗号化して DB に置く**（<see cref="SecretProtector"/>、<c>IDP_SECRET_KEY</c>）。
+/// **秘密鍵は暗号化して DB に置く**（Core.Security の <c>SecretProtector</c>、<c>IDP_SECRET_KEY</c>。文脈は <see cref="SecretContexts.SigningKey"/>）。
 /// 鍵束を共有しなくても、複数インスタンスが同じ鍵で署名できる。
 /// </para>
 /// <para>
@@ -102,7 +102,8 @@ public sealed class SigningKeyService(
             var loaded = new List<LoadedSigningKey>();
             foreach (var key in stored)
             {
-                var secret = protector.Unprotect(key.PrivateKeyEncrypted)
+                // 旧 v1$（文脈なし）の行は、文脈を問わず読める。v2$ の行は、書いたときと同じ KeyId の文脈でだけ読める
+                var secret = protector.Unprotect(key.PrivateKeyEncrypted, SecretContexts.SigningKey(key.Meta.KeyId))
                     ?? throw new InvalidOperationException(
                         $"Signing key '{key.Meta.KeyId}' cannot be decrypted. Check IDP_SECRET_KEY.");
                 var rsa = RSA.Create();
@@ -149,7 +150,7 @@ public sealed class SigningKeyService(
                 notBefore,
                 notAfter,
                 now),
-            protector.Protect(Convert.ToBase64String(rsa.ExportPkcs8PrivateKey())),
+            protector.Protect(Convert.ToBase64String(rsa.ExportPkcs8PrivateKey()), SecretContexts.SigningKey(keyId)),
             certificate.ExportCertificatePem());
 
         await store.AddActiveAsync(key, cancellationToken).ConfigureAwait(false);
