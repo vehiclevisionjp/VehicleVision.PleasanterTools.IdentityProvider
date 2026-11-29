@@ -18,6 +18,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
 
   VehicleVision.PleasanterTools.Core.Data 0.5.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （DB の基盤。接続・暗号化検査・DbTime・マイグレーションと排他・SqlDialect の汎用部分。Dapper・FluentMigrator・DB ドライバは、これが推移的に伴う）
+  VehicleVision.PleasanterTools.Core.Security 0.5.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+    （暗号化の部品。署名鍵の秘密部分の暗号化（SecretProtector）と、秘密の鍵を書く JSON ファイルの扱い（SecretKeyFile）。BCL だけで動き、NuGet の依存は無い。Issue #165）
   Dapper 2.1.100 / Apache-2.0 / https://www.nuget.org/packages/Dapper
   FluentMigrator 8.0.1 / Apache-2.0 / https://www.nuget.org/packages/FluentMigrator
   FluentMigrator.Runner 8.0.1 / Apache-2.0

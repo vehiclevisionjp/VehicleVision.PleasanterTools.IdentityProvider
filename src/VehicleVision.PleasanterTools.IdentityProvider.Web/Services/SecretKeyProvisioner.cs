@@ -1,5 +1,6 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
+using SecretKeyFile = VehicleVision.PleasanterTools.Core.Security.SecretKeyFile;
+using SecretKeyFileMode = VehicleVision.PleasanterTools.Core.Security.SecretKeyFileMode;
 
 namespace VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
 
@@ -16,6 +17,10 @@ namespace VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
 /// 作った鍵をファイルから消して起動を止める（<see cref="DiscardAsync"/>）。
 /// </para>
 /// <para>
+/// ファイルの読み書きは Core.Security の <c>SecretKeyFile</c> が持つ（一時ファイルへ書いて置き換える・Unix は作成時から 0600・
+/// 既存の鍵を上書きしない）。**鍵を作ってよいか・ファイルの名前と置き場・環境変数の名前は本アプリが決める。**
+/// </para>
+/// <para>
 /// ⚠️ **複数インスタンス・使い捨てのファイルシステム（コンテナなど）では、明示的に与えること。**
 /// インスタンスごとに別の鍵ができたり、再作成で鍵が消えたりする。
 /// </para>
@@ -26,10 +31,10 @@ public static class SecretKeyProvisioner
 
     public const string FileName = "Security.local.json";
 
+    private const string JsonKey = SecretKeyFile.DefaultPropertyName;
+
     /// <summary>自動生成の切り替え（既定 true。<c>false</c> なら、鍵が無いときは起動を止める）。</summary>
     public const string AutoGenerateSetting = "IDP_SECRET_KEY_AUTOGENERATE";
-
-    private const string JsonKey = "SecretKey";
 
     /// <summary>鍵の文字列。<paramref name="generatedAt"/> は、今回作ったときだけ書いたファイルのパス。</summary>
     public static string Resolve(IConfiguration configuration, string directory, out string? generatedAt)
@@ -54,14 +59,8 @@ public static class SecretKeyProvisioner
         var path = Path.Combine(directory, FileName);
         try
         {
-            Directory.CreateDirectory(directory);
-            var root = Read(path);
-            root[JsonKey] = key;
-            File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-            if (!OperatingSystem.IsWindows())
-            {
-                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-            }
+            // 他のプロパティ（Issuer など）は残して、鍵だけを足す。鍵が既にあれば書かない（黙って変えると、DB の暗号文が読めなくなる）
+            SecretKeyFile.Write(path, key, JsonKey, SecretKeyFileMode.AddToExisting);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -78,15 +77,7 @@ public static class SecretKeyProvisioner
     /// <summary>自動で作った鍵を、ファイルから消す（DB の署名鍵が読めなくなる事故を避けるため）。</summary>
     public static Task DiscardAsync(string path)
     {
-        var root = Read(path);
-        root.Remove(JsonKey);
-        File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        SecretKeyFile.Remove(path, JsonKey);
         return Task.CompletedTask;
     }
-
-    private static JsonObject Read(string path) =>
-        File.Exists(path) && File.ReadAllText(path) is { } text && !string.IsNullOrWhiteSpace(text)
-            ? JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
-                as JsonObject ?? throw new JsonException($"{path} is not a JSON object.")
-            : [];
 }
