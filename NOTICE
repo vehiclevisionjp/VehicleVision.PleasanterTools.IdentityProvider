@@ -59,7 +59,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
   svelte-check 4.7.8 / MIT
   vitest 5.1.2 / MIT / https://www.npmjs.com/package/vitest
   sass 1.108.2 / MIT
-  typescript 6.0.3 / Apache-2.0
+  typescript 6.0.3 / Apache-2.0（typescript-eslint と svelte-check が TS 7 未対応のため併用）
+  @typescript/native（typescript 7.0.2 の別名）/ Apache-2.0 / https://www.npmjs.com/package/typescript（svelte-check --tsgo の型検査に使う）
   eslint 10.16.0 / MIT
   typescript-eslint 8.74.0 / MIT
   eslint-plugin-svelte 3.24.1 / MIT
