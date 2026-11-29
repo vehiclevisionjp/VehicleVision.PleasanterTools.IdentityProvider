@@ -45,23 +45,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
     （SAML 2.0 の IdP 側。Microsoft.IdentityModel.* と Newtonsoft.Json を推移的に伴う。いずれも MIT）
   Microsoft.IdentityModel.JsonWebTokens 8.23.0 / MIT / https://www.nuget.org/packages/Microsoft.IdentityModel.JsonWebTokens
     （OIDC の ID トークン・アクセストークンの署名と検証）
-  System.Security.Cryptography.Pkcs 10.0.15 / MIT / https://www.nuget.org/packages/System.Security.Cryptography.Pkcs
-    （Microsoft.Data.SqlClient が推移的に伴う。脆弱性の修正版へ固定している）
-  System.Security.Cryptography.Xml 10.0.15 / MIT / https://www.nuget.org/packages/System.Security.Cryptography.Xml
+  System.Security.Cryptography.Xml 11.0.0 / MIT / https://www.nuget.org/packages/System.Security.Cryptography.Xml
     （ITfoxtec.Identity.Saml2 が推移的に伴う。テストプロジェクトのみ脆弱性の修正版へ固定している）
 
 フロントエンド（**成果物へ含まれるのは svelte のランタイムと同梱した書体・アイコンのみ。**
 残りはビルド時だけ使う）
 
-  svelte 5.57.3 / MIT / https://www.npmjs.com/package/svelte
-  vite 8.3.8 / MIT / https://www.npmjs.com/package/vite
-  @sveltejs/vite-plugin-svelte 7.3.1 / MIT
-  svelte-check 4.7.7 / MIT
-  vitest 5.1.0 / MIT / https://www.npmjs.com/package/vitest
+  svelte 5.59.2 / MIT / https://www.npmjs.com/package/svelte
+  vite 8.4.0 / MIT / https://www.npmjs.com/package/vite
+  @sveltejs/vite-plugin-svelte 7.3.2 / MIT
+  svelte-check 4.7.8 / MIT
+  vitest 5.1.2 / MIT / https://www.npmjs.com/package/vitest
   sass 1.108.2 / MIT
-  typescript 6.0.3 / Apache-2.0
-  eslint 10.15.0 / MIT
-  typescript-eslint 8.72.2 / MIT
+  typescript 6.0.3 / Apache-2.0（typescript-eslint と svelte-check が TS 7 未対応のため併用）
+  @typescript/native（typescript 7.0.2 の別名）/ Apache-2.0 / https://www.npmjs.com/package/typescript（svelte-check --tsgo の型検査に使う）
+  eslint 10.16.0 / MIT
+  typescript-eslint 8.74.0 / MIT
   eslint-plugin-svelte 3.24.1 / MIT
 
 同梱する書体とアイコン（**成果物に含まれる。** 自前配信なので外部へ要求は出ない）
@@ -93,7 +92,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
   xunit.runner.visualstudio 4.0.1 / Apache-2.0
   Microsoft.NET.Test.Sdk 18.12.0 / MIT
   coverlet.collector 10.1.1 / MIT
-  Microsoft.Extensions.TimeProvider.Testing 10.11.1 / MIT
+  Microsoft.Extensions.TimeProvider.Testing 11.0.1 / MIT
   VehicleVision.PleasanterTools.Core.Cli.Testing 0.3.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （MigrationCommand の CLI の共通仕様の契約テスト用。**テストプロジェクトのみで、成果物・配布物には含まれない。**
       Core.Cli・Core.Contracts（同じく自社・0.3.0）を推移的に伴う）
