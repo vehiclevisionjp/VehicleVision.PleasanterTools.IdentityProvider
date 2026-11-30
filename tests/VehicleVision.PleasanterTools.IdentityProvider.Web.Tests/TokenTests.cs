@@ -1,10 +1,13 @@
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using VehicleVision.PleasanterTools.Core.Security;
 using VehicleVision.PleasanterTools.IdentityProvider.Core.Admin;
 using VehicleVision.PleasanterTools.IdentityProvider.Core.Oidc;
+using VehicleVision.PleasanterTools.IdentityProvider.Data;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
 
 namespace VehicleVision.PleasanterTools.IdentityProvider.Web.Tests;
@@ -33,7 +36,7 @@ public class SigningKeyServiceTests
             var stored = Assert.Single(await store.ListWithMaterialAsync(purpose));
             Assert.Equal(SigningKey.Active, stored.Meta.Status);
             Assert.DoesNotContain("PRIVATE", stored.PrivateKeyEncrypted, StringComparison.Ordinal);
-            Assert.StartsWith("v1$", stored.PrivateKeyEncrypted, StringComparison.Ordinal);
+            Assert.StartsWith("v2$", stored.PrivateKeyEncrypted, StringComparison.Ordinal);
             Assert.StartsWith("-----BEGIN CERTIFICATE-----", stored.CertificatePem, StringComparison.Ordinal);
             Assert.DoesNotContain("PRIVATE", stored.CertificatePem, StringComparison.Ordinal);
         }
@@ -78,6 +81,72 @@ public class SigningKeyServiceTests
         var other = new SigningKeyService(store, new SecretProtector(SecretProtector.GenerateKey()), new IdpOptions { Issuer = "https://idp.example.com" }, TimeProvider.System);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => other.GetActiveAsync(SigningKey.Oidc));
+    }
+
+    private static StoredSigningKey LegacyKey() => new(
+        new SigningKey(
+            "legacy-kid", SigningKey.Oidc, "RS256", SigningKey.Active, SecretVectors.Thumbprint,
+            DateTime.UtcNow.AddMinutes(-5), DateTime.UtcNow.AddYears(10), DateTime.UtcNow),
+        SecretVectors.SigningKeyV1,
+        SecretVectors.CertificatePem);
+
+    [Fact]
+    public async Task 新しく書く秘密鍵はv2で署名鍵のKeyIdに束縛される()
+    {
+        var (service, store) = Create();
+        await service.EnsureAsync();
+        var stored = (await store.ListWithMaterialAsync(SigningKey.Oidc)).Single();
+        var protector = new SecretProtector(SecretKey);
+
+        Assert.StartsWith("v2$", stored.PrivateKeyEncrypted, StringComparison.Ordinal);
+        // 同じ KeyId の文脈でだけ読める。別の行（別の KeyId）へ貼り替えても、文脈なしでも読めない
+        Assert.NotNull(protector.Unprotect(stored.PrivateKeyEncrypted, SecretContexts.SigningKey(stored.Meta.KeyId)));
+        Assert.Null(protector.Unprotect(stored.PrivateKeyEncrypted, SecretContexts.SigningKey("other-kid")));
+        Assert.Null(protector.Unprotect(stored.PrivateKeyEncrypted, null));
+    }
+
+    [Fact]
+    public async Task 別の行へ貼り替えた秘密鍵は読めない()
+    {
+        var (service, store) = Create();
+        await service.EnsureAsync();
+        var original = (await store.ListWithMaterialAsync(SigningKey.Oidc)).Single();
+        var moved = new FakeSigningKeyStore();
+        await moved.AddActiveAsync(original with { Meta = original.Meta with { KeyId = "moved-kid" } });
+        using var other = new SigningKeyService(moved, new SecretProtector(SecretKey), new IdpOptions { Issuer = "https://idp.example.com" }, TimeProvider.System);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => other.GetActiveAsync(SigningKey.Oidc));
+    }
+
+    [Fact]
+    public async Task 移行前に書かれたv1の署名鍵がそのまま読めて署名と検証ができる()
+    {
+        // 旧の自前の SecretProtector が書いた行（文脈なしの v1$）。どの KeyId の行でも読める
+        var store = new FakeSigningKeyStore();
+        await store.AddActiveAsync(LegacyKey());
+        using var service = new SigningKeyService(
+            store, new SecretProtector(SecretVectors.SecretKey), new IdpOptions { Issuer = "https://idp.example.com" }, TimeProvider.System);
+
+        var key = await service.GetActiveAsync(SigningKey.Oidc);
+
+        Assert.Equal("legacy-kid", key.KeyId);
+        Assert.True(key.Certificate.HasPrivateKey);
+        var data = "payload"u8.ToArray();
+        var signature = key.Rsa.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var certificate = X509Certificate2.CreateFromPem(SecretVectors.CertificatePem);
+        using var publicKey = certificate.GetRSAPublicKey()!;
+        Assert.True(publicKey.VerifyData(data, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
+
+    [Fact]
+    public async Task 移行前の鍵と違う鍵ではv1の署名鍵も読めず例外になる()
+    {
+        var store = new FakeSigningKeyStore();
+        await store.AddActiveAsync(LegacyKey());
+        using var service = new SigningKeyService(
+            store, new SecretProtector(SecretProtector.GenerateKey()), new IdpOptions { Issuer = "https://idp.example.com" }, TimeProvider.System);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetActiveAsync(SigningKey.Oidc));
     }
 
     [Fact]

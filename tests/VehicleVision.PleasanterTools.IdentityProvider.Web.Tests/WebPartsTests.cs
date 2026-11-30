@@ -3,6 +3,7 @@ using System.Net;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using VehicleVision.PleasanterTools.Core.Security;
 using VehicleVision.PleasanterTools.IdentityProvider.Core.Pleasanter;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Endpoints;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Pages;
@@ -128,32 +129,45 @@ public class ClientSecretsTests
 
 public class SecretProtectorTests
 {
+    // 本体は Core.Security（Core のテストで検証済み）。ここでは、本アプリが依存する点だけを確かめる
+
     [Fact]
-    public void 暗号化して復号できる毎回違う暗号文になる()
+    public void 旧の自前の実装が書いたv1は文脈を問わず読める()
     {
-        var protector = new SecretProtector(SecretProtector.GenerateKey());
+        var protector = new SecretProtector(SecretVectors.SecretKey);
 
-        var a = protector.Protect("秘密の値");
-        var b = protector.Protect("秘密の値");
-
-        Assert.NotEqual(a, b);
-        Assert.Equal("秘密の値", protector.Unprotect(a));
-        Assert.DoesNotContain("秘密", a, StringComparison.Ordinal);
+        Assert.Equal(SecretVectors.ShortPlaintext, protector.Unprotect(SecretVectors.ShortV1, null));
+        Assert.Equal(SecretVectors.ShortPlaintext, protector.Unprotect(SecretVectors.ShortV1, SecretContexts.SigningKey("any-kid")));
     }
 
     [Fact]
-    public void 改ざんや違う鍵や壊れた入力はnull()
+    public void 旧の実装の鍵と違う鍵ではv1は読めずnull()
     {
-        var protector = new SecretProtector(SecretProtector.GenerateKey());
-        var value = protector.Protect("x");
-        var parts = value.Split('$');
-        var tampered = string.Join('$', parts[0], parts[1], parts[2], Convert.ToBase64String(new byte[] { 1 }));
+        Assert.Null(new SecretProtector(SecretProtector.GenerateKey()).Unprotect(SecretVectors.ShortV1, null));
+    }
 
-        Assert.Null(protector.Unprotect(tampered));
-        Assert.Null(new SecretProtector(SecretProtector.GenerateKey()).Unprotect(value));
-        Assert.Null(protector.Unprotect("v1$a$b"));
-        Assert.Null(protector.Unprotect("v2$a$b$c"));
-        Assert.Null(protector.Unprotect(string.Empty));
+    [Fact]
+    public void v2は同じ文脈でだけ読める()
+    {
+        var protector = new SecretProtector(SecretVectors.SecretKey);
+
+        Assert.Equal(SecretVectors.ShortPlaintext, protector.Unprotect(SecretVectors.ShortV2, SecretContexts.SigningKey("vector-kid")));
+        Assert.Null(protector.Unprotect(SecretVectors.ShortV2, SecretContexts.SigningKey("other-kid")));
+        Assert.Null(protector.Unprotect(SecretVectors.ShortV2, null));
+    }
+
+    [Fact]
+    public void 新しく書く値はv2になり毎回違う暗号文になる()
+    {
+        var protector = new SecretProtector(SecretVectors.SecretKey);
+        var context = SecretContexts.SigningKey("kid");
+
+        var a = protector.Protect("秘密の値", context);
+        var b = protector.Protect("秘密の値", context);
+
+        Assert.StartsWith("v2$", a, StringComparison.Ordinal);
+        Assert.NotEqual(a, b);
+        Assert.Equal("秘密の値", protector.Unprotect(a, context));
     }
 
     [Theory]
@@ -163,6 +177,25 @@ public class SecretProtectorTests
     public void 鍵の形式を検証する(string key)
     {
         Assert.ThrowsAny<ArgumentException>(() => new SecretProtector(key));
+    }
+}
+
+public class SecretContextsTests
+{
+    [Fact]
+    public void 署名鍵の文脈の値は変えない()
+    {
+        // ⚠️ 値を変えると、書き込み済みの v2$ の行が読めなくなる。この試験を直して通すのではなく、変更を止めること
+        Assert.Equal("idp:signing-key:", SecretContexts.SigningKeyPrefix);
+        Assert.Equal("idp:signing-key:0123456789abcdef", SecretContexts.SigningKey("0123456789abcdef"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void KeyIdが空なら文脈を作らない(string keyId)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => SecretContexts.SigningKey(keyId));
     }
 }
 

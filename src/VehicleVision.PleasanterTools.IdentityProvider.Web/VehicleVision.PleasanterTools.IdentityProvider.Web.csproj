@@ -6,6 +6,8 @@
     <PackageReference Include="ITfoxtec.Identity.Saml2.MvcCore" Version="4.22.3" />
     <!-- OIDC の ID トークン・アクセストークン（JWT）の署名。MIT -->
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
+    <!-- 秘密の暗号化（SecretProtector）と鍵ファイル（SecretKeyFile）。自社（Core リポジトリ） -->
+    <PackageReference Include="VehicleVision.PleasanterTools.Core.Security" Version="0.5.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,6 +39,8 @@
   <ItemGroup>
     <!-- DB の基盤は Core.Data（NuGet）へ集約した。名前空間を暗黙に使えるようにする -->
     <Using Include="VehicleVision.PleasanterTools.Core.Data" />
+    <!-- 秘密の暗号化は Core.Security（NuGet）へ集約した。自前の SecretProtector は無い -->
+    <Using Include="VehicleVision.PleasanterTools.Core.Security" />
   </ItemGroup>
 
 </Project>
