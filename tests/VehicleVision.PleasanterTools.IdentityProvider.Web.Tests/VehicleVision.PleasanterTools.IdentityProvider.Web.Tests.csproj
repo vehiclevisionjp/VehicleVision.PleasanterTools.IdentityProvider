@@ -10,7 +10,7 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="10.1.1" />
     <!-- MigrationCommand（Core.Data）の契約テスト用（CLI の共通仕様）。テストプロジェクトのみ -->
-    <PackageReference Include="VehicleVision.PleasanterTools.Core.Cli.Testing" Version="0.5.0" />
+    <PackageReference Include="VehicleVision.PleasanterTools.Core.Cli.Testing" Version="0.6.0" />
     <!-- 時間を進めて、締め出しの解除や有効期限を試すため。MIT -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
