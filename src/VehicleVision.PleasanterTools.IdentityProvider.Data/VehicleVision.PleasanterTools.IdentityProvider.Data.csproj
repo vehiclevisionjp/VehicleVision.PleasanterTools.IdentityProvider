@@ -8,6 +8,12 @@
     <!-- DB の基盤（接続・暗号化検査・DbTime・マイグレーションと排他・SqlDialect の汎用部分）。Core のパッケージ。
          **Core が持つ依存（Dapper・FluentMigrator・DB ドライバなど）は、ここで宣言し直さない**（版のずれの原因になる）。Core 経由で受け取る -->
     <PackageReference Include="VehicleVision.PleasanterTools.Core.Data" Version="0.1.1" />
+    <!-- 推移的な依存の固定（Issue #174）。Microsoft.IdentityModel.Tokens 8.23.0 などが
+         Microsoft.Bcl.Cryptography 10.0.2 を引き込み、GHSA-jhxf-6qff-p2jg（影響 10.0.0〜10.0.15、修正 10.0.16）に当たる。
+         TreatWarningsAsErrors で NU1903 がエラーになるため、修正版へ固定する。
+         Web・テストの各プロジェクトへは、このプロジェクトの参照を通じて伝わる。
+         SqlClient や IdentityModel 側が 10.0.16 以上を要求するようになったら、この固定は外してよい -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
   <PropertyGroup>
