@@ -16,9 +16,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
 
 名称 / バージョン / ライセンス / 入手元
 
-  VehicleVision.PleasanterTools.Core.Data 0.6.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+  VehicleVision.PleasanterTools.Core.Data 0.6.1 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （DB の基盤。接続・暗号化検査・DbTime・マイグレーションと排他・SqlDialect の汎用部分。Dapper・FluentMigrator・DB ドライバは、これが推移的に伴う）
-  VehicleVision.PleasanterTools.Core.Security 0.6.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+  VehicleVision.PleasanterTools.Core.Security 0.6.1 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （暗号化の部品。署名鍵の秘密部分の暗号化（SecretProtector）と、秘密の鍵を書く JSON ファイルの扱い（SecretKeyFile）。BCL だけで動き、NuGet の依存は無い。Issue #165）
   Dapper 2.1.100 / Apache-2.0 / https://www.nuget.org/packages/Dapper
   FluentMigrator 8.0.1 / Apache-2.0 / https://www.nuget.org/packages/FluentMigrator
@@ -50,7 +50,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
   System.Security.Cryptography.Xml 11.0.0 / MIT / https://www.nuget.org/packages/System.Security.Cryptography.Xml
     （ITfoxtec.Identity.Saml2 が推移的に伴う。テストプロジェクトのみ脆弱性の修正版へ固定している）
   Microsoft.Bcl.Cryptography 10.0.16 / MIT / https://www.nuget.org/packages/Microsoft.Bcl.Cryptography/10.0.16
-    （Microsoft.Data.SqlClient と Microsoft.IdentityModel.Tokens が推移的に伴う。脆弱性 GHSA-jhxf-6qff-p2jg の修正版へ固定している。Issue #174。参照日 2026-12-12）
+    （Microsoft.Data.SqlClient と Microsoft.IdentityModel.Tokens が 10.0.15 を推移的に伴うが、Core.Data 0.6.1 が脆弱性 GHSA-jhxf-6qff-p2jg の修正版 10.0.16 へ固定しているため、それが選ばれる。本アプリの個別の固定（Issue #174）は Issue #180 で外した。参照日 2026-12-16）
 
 フロントエンド（**成果物へ含まれるのは svelte のランタイムと同梱した書体・アイコンのみ。**
 残りはビルド時だけ使う）
@@ -97,8 +97,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
   Microsoft.NET.Test.Sdk 18.12.0 / MIT
   coverlet.collector 10.1.1 / MIT
   Microsoft.Extensions.TimeProvider.Testing 11.0.1 / MIT
-  VehicleVision.PleasanterTools.Core.Cli.Testing 0.6.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+  VehicleVision.PleasanterTools.Core.Cli.Testing 0.6.1 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （MigrationCommand の CLI の共通仕様の契約テスト用。**テストプロジェクトのみで、成果物・配布物には含まれない。**
-      Core.Cli・Core.Contracts（同じく自社・0.6.0）を推移的に伴う）
+      Core.Cli・Core.Contracts（同じく自社・0.6.1）を推移的に伴う）
 
 **依存を追加したら、ここへ追記してからコミットすること。**
