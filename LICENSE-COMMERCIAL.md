@@ -55,6 +55,9 @@ Core は AGPL-3.0-or-later と商用ライセンスのデュアルライセン�
 <!-- license:begin dotnetclient-terms=off -->
 <!-- license:end dotnetclient-terms -->
 
+<!-- license:begin sessionlink-terms=off -->
+<!-- license:end sessionlink-terms -->
+
 <!-- license:begin sni-terms=on -->
 ## 頒布先に守っていただく条件
 
