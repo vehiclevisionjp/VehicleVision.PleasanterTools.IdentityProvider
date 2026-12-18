@@ -1,6 +1,8 @@
 using VehicleVision.PleasanterTools.IdentityProvider.Core.Admin;
 using VehicleVision.PleasanterTools.IdentityProvider.Core.Pleasanter;
 using VehicleVision.PleasanterTools.IdentityProvider.Data;
+using AccessRule = VehicleVision.PleasanterTools.IdentityProvider.Core.Admin.AccessRule;
+using AccessRules = VehicleVision.PleasanterTools.IdentityProvider.Core.Admin.AccessRules;
 
 namespace VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
 
