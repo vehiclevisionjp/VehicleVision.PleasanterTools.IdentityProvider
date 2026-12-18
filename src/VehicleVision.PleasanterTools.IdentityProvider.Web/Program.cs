@@ -10,7 +10,8 @@ using VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
 // **設定に書く鍵を作るための道。** 手で乱数を用意させると、短い値や使い回しが混ざる
 if (args.Contains("--generate-secret-key"))
 {
-    Console.WriteLine(SecretProtector.GenerateKey());
+    // 標準出力へ鍵を 1 行で出す（以前と同じ）。失敗の経路は無い
+    SecretKeyCommand.Run(outputPath: null, Console.Out, Console.Error);
     return;
 }
 
@@ -78,7 +79,12 @@ ConnectionSecurity.EnsureSecure(
 // **マイグレーションを手動で当てる口も残す。** 当てる道具を別に作らない
 if (MigrationCommand.IsRequested(args))
 {
-    Environment.ExitCode = await MigrationCommand.RunAsync(provider, connectionString, args);
+    Environment.ExitCode = await MigrationCommand.RunAsync(
+        IdentityProviderDatabase.Instance.Migrator,
+        provider,
+        connectionString,
+        args,
+        TimeSpan.FromSeconds(DatabaseStartupMigration.DefaultLockTimeoutSeconds));
     return;
 }
 

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
+using VehicleVision.PleasanterTools.Core.Security;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
 
 namespace VehicleVision.PleasanterTools.IdentityProvider.Web.Tests;
@@ -102,5 +103,18 @@ public sealed class SecretKeyProvisionerTests : IDisposable
             () => SecretKeyProvisioner.Resolve(Config(), Path.Combine(blocker, "Parameters"), out _));
 
         Assert.Contains("IDP_SECRET_KEY", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ファイルに鍵が既にあれば_上書きせずに止める()
+    {
+        // 環境変数などで空が与えられ、ファイルには鍵がある状況。黙って変えると DB の暗号文が読めなくなる
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, SecretKeyProvisioner.FileName);
+        File.WriteAllText(path, """{ "SecretKey": "original" }""");
+
+        Assert.Throws<InvalidOperationException>(() => SecretKeyProvisioner.Resolve(Config(), directory, out _));
+
+        Assert.Equal("original", (string?)JsonNode.Parse(File.ReadAllText(path))!["SecretKey"]);
     }
 }

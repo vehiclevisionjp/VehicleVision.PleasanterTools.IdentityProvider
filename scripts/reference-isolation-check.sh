@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 参照ソースの既定先・共有先をソースとビルドから隔離する。
+# 参照ソースがラッパーのビルドに混ざらないことを検査する。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source_dirs=()
@@ -8,8 +8,9 @@ for directory in src tests; do
         source_dirs+=("$directory")
     fi
 done
+build_files=(Directory.Build.props)
 shopt -s nullglob
-build_files=(Directory.Build.props ./*.slnx ./*.sln ./*.targets)
+build_files+=(./*.slnx ./*.sln ./*.targets)
 check_references() {
     local result=0
     grep "$@" || result=$?
@@ -19,30 +20,48 @@ check_references() {
     fi
     return "$result"
 }
-build_content="$(awk '
-    {
-        line = $0
-        while (match(line, /<!--|-->/)) {
-            if (!comment) { printf "%s", substr(line, 1, RSTART - 1) }
-            comment = (substr(line, RSTART, RLENGTH) == "<!--")
-            line = substr(line, RSTART + RLENGTH)
-        }
-        if (!comment) { print line }
-    }' "${build_files[@]}")" || {
-    echo 'Reference isolation scan failed.' >&2
-    exit 1
+# コメントは、取り込みではないので検査しない（根拠として _reference や Implem.* のパスを書いてよい）。
+#   *.cs : 行頭が // /* * のもの（/// の文書コメントを含む）と、行の途中の「空白 + //」以降。
+#   *.csproj と、ビルドの設定ファイル : <!-- ... -->（複数行にまたがるものを含む）。
+# *.csproj とビルドの設定ファイルは、コメントを除いて、Implem. と _reference を一切許さない。
+# *.cs は、コメントを除いて、DB のスキーマ名としての Implem.Pleasanter（PostgreSQL の既定。SQL の文字列やテストの期待値）だけ許す。
+#   許す形: Implem.Pleasanter の直後が、ドット・英数字・アンダースコア・円記号・スラッシュのいずれでもないもの（引用符、角括弧、行末など）。エスケープした引用符（\"）は許す。
+#   許さない形: using / namespace の Implem.*、Implem.Pleasanter.Models のような名前空間の続き、Implem.Libraries など Implem.Pleasanter 以外、_reference。
+# grep の出力（パス:行番号:内容）から、内容のコメントを除く。
+strip_cs_comments() {
+    sed -E -e 's#^([^:]*:[0-9]+:)[[:space:]]*(//|/\*|\*).*$#\1#' -e 's#^([^:]*:[0-9]+:.*[[:space:]])//.*$#\1#'
 }
-# DB 名・参照元を説明する C# / MSBuild のコメントは取り込みと区別する。
-if [[ "${#source_dirs[@]}" -gt 0 ]] && check_references -REin \
-    '(using[[:space:]]+Implem\.|Include="[^"]*Implem\.|PackageReference[^>]*Implem\.)' \
-    "${source_dirs[@]}" --include='*.csproj' --include='*.cs'; then
-    echo 'Reference source must not be imported into the IdP.' >&2
-    exit 1
+# XML のコメント（<!-- ... -->。複数行にまたがるものを含む）を除いた内容に、Implem. か _reference があるか。
+xml_has_reference() {
+    local file
+    for file in "$@"; do
+        [[ -f "$file" ]] || continue
+        if sed -zE 's/<!--([^-]|-[^-]|--[^>])*-->//g' "$file" | grep -Ei 'Implem\.|_reference' > /dev/null; then
+            echo "$file" >&2
+            return 0
+        fi
+    done
+    return 1
+}
+if [[ "${#source_dirs[@]}" -gt 0 ]]; then
+    mapfile -t csproj_files < <(find "${source_dirs[@]}" -name '*.csproj' -not -path '*/node_modules/*' -not -path '*/obj/*')
+    if [[ "${#csproj_files[@]}" -gt 0 ]] && xml_has_reference "${csproj_files[@]}"; then
+        echo 'Reference source must not be imported into the wrapper.' >&2
+        exit 1
+    fi
+    cs_hits="$(grep -RHEn 'Implem\.|_reference' "${source_dirs[@]}" --include='*.cs' | strip_cs_comments || true)"
+    if [[ -n "$cs_hits" ]] &&
+        { printf '%s\n' "$cs_hits" |
+            grep -Ei '(using|namespace)[[:space:]]+(static[[:space:]]+)?(global::)?Implem\.' > /dev/null ||
+          printf '%s\n' "$cs_hits" |
+            sed -E 's/Implem\.Pleasanter(\\"|[^.A-Za-z0-9_\\/]|$)/\1/Ig' |
+            grep -Ei 'Implem\.|_reference' > /dev/null; }; then
+        echo 'Reference source must not be imported into the wrapper.' >&2
+        exit 1
+    fi
 fi
-if { [[ "${#source_dirs[@]}" -gt 0 ]] &&
-    check_references -REin '_reference[/\\]' "${source_dirs[@]}" --include='*.csproj'; } ||
-    check_references -Ein '_reference|Implem\.' <<< "$build_content"; then
-    echo 'Reference source must not be included in the build.' >&2
+if xml_has_reference "${build_files[@]}"; then
+    echo 'Reference source must not be included in the solution.' >&2
     exit 1
 fi
 if [[ -n "${PLEASANTER_REFERENCE_DIR:-}" ]]; then
@@ -67,7 +86,7 @@ if [[ -n "${PLEASANTER_REFERENCE_DIR:-}" ]]; then
     if check_references -Fin "${patterns[@]}" "${build_files[@]}" ||
         { [[ "${#source_dirs[@]}" -gt 0 ]] &&
             check_references -RFin "${patterns[@]}" "${source_dirs[@]}" --include='*.csproj' --include='*.cs'; }; then
-        echo 'Shared reference source must not be imported into the IdP.' >&2
+        echo 'Shared reference source must not be imported into the wrapper.' >&2
         exit 1
     fi
 fi

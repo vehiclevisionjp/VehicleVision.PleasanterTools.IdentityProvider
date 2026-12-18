@@ -14,6 +14,7 @@ _reference/Implem.Pleasanter/
 
 ## node（フロントエンド: TypeScript + Vite + Svelte）
 node_modules/
+.svelte-check/
 .vite/
 ## フロントエンドのビルド成果物（Dockerfile か npm run build で作る）
 src/VehicleVision.PleasanterTools.IdentityProvider.Web/wwwroot/

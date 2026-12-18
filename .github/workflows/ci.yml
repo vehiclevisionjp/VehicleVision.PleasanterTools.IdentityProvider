@@ -156,6 +156,7 @@ jobs:
         run: |
           bash ./scripts/reference-isolation-check.sh
           bash ./scripts/tests/test_reference_isolation.sh
+          bash ./scripts/test-reference-isolation-check.sh
 
       - name: 参照ソースの取得処理をネットワークなしで検証する
         run: bash ./scripts/test-sync-reference.sh
