@@ -8,6 +8,7 @@ using VehicleVision.PleasanterTools.IdentityProvider.Core.Pleasanter;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Endpoints;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Pages;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
+using AccessRule = VehicleVision.PleasanterTools.IdentityProvider.Core.Admin.AccessRule;
 
 namespace VehicleVision.PleasanterTools.IdentityProvider.Web.Tests;
 
