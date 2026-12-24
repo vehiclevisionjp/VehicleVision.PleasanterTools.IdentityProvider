@@ -1,3 +1,4 @@
+using VehicleVision.PleasanterTools.Core.Web;
 using VehicleVision.PleasanterTools.IdentityProvider.Core.Admin;
 using System.Net;
 using System.Security.Cryptography;
@@ -8,6 +9,7 @@ using VehicleVision.PleasanterTools.IdentityProvider.Core.Pleasanter;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Endpoints;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Pages;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
+using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
 using AccessRule = VehicleVision.PleasanterTools.IdentityProvider.Core.Admin.AccessRule;
 
 namespace VehicleVision.PleasanterTools.IdentityProvider.Web.Tests;
@@ -478,13 +480,13 @@ public class AdminPathAndPathBaseTests
     [InlineData("/")]
     public void サブパスなしは根(string? value)
     {
-        Assert.False(PathBaseOptions.Parse(value).IsConfigured);
+        Assert.False(PathBaseOptions.Parse(value, WebSettingNames.PathBase).IsConfigured);
     }
 
     [Fact]
     public void サブパスを読む()
     {
-        Assert.Equal("/idp", PathBaseOptions.Parse("/idp").Value.Value);
+        Assert.Equal("/idp", PathBaseOptions.Parse("/idp", WebSettingNames.PathBase).Value.Value);
     }
 
     [Theory]
@@ -496,7 +498,7 @@ public class AdminPathAndPathBaseTests
     [InlineData("/a?x=1")]
     public void 使えないサブパスは起動時に止める(string value)
     {
-        Assert.Throws<InvalidOperationException>(() => PathBaseOptions.Parse(value));
+        Assert.Throws<InvalidOperationException>(() => PathBaseOptions.Parse(value, WebSettingNames.PathBase));
     }
 }
 
@@ -508,8 +510,9 @@ public class NetworkRestrictionTests
         var restrictions = EndpointNetworkRestrictions.FromConfiguration(
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
-                [EndpointNetworkRestrictions.HealthSetting] = "10.0.0.0/8, 192.168.1.0/24",
-            }).Build());
+                [WebSettingNames.HealthNetworks] = "10.0.0.0/8, 192.168.1.0/24",
+            }).Build(),
+            WebSettingNames.HealthNetworks);
 
         Assert.True(restrictions.IsAllowed("/healthz", IPAddress.Parse("10.1.2.3")));
         Assert.True(restrictions.IsAllowed("/ready", IPAddress.Parse("::ffff:192.168.1.9")));
@@ -523,7 +526,8 @@ public class NetworkRestrictionTests
     [Fact]
     public void 設定が無ければ制限しない()
     {
-        var restrictions = EndpointNetworkRestrictions.FromConfiguration(new ConfigurationBuilder().Build());
+        var restrictions = EndpointNetworkRestrictions.FromConfiguration(
+            new ConfigurationBuilder().Build(), WebSettingNames.HealthNetworks);
 
         Assert.True(restrictions.IsAllowed("/healthz", IPAddress.Parse("203.0.113.5")));
     }
@@ -531,7 +535,7 @@ public class NetworkRestrictionTests
     [Fact]
     public void CIDRでない値は起動時に止める()
     {
-        Assert.Throws<InvalidOperationException>(() => ForwardedProxyNetworks.Parse("10.0.0.0/8, nonsense"));
+        Assert.Throws<InvalidOperationException>(() => ForwardedProxyNetworks.Parse("10.0.0.0/8, nonsense", WebSettingNames.ForwardedNetworks));
     }
 }
 

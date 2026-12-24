@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.RateLimiting;
+using VehicleVision.PleasanterTools.Core.Web;
 using VehicleVision.PleasanterTools.IdentityProvider.Data;
 using VehicleVision.PleasanterTools.IdentityProvider.Web;
 using VehicleVision.PleasanterTools.IdentityProvider.Web.Endpoints;
@@ -24,10 +25,10 @@ builder.Configuration.AddParameterFiles();
 
 // **入口の経路は起動時に 1 度だけ決める。** 画面から変えると、その場で入口を失うため外部設定だけにする。
 var adminPath = AdminPathOptions.FromConfiguration(builder.Configuration);
-var pathBase = PathBaseOptions.FromConfiguration(builder.Configuration);
+var pathBase = PathBaseOptions.FromConfiguration(builder.Configuration, WebSettingNames.PathBase);
 var idpOptions = IdpOptions.FromConfiguration(builder.Configuration);
-var endpointNetworkRestrictions = EndpointNetworkRestrictions.FromConfiguration(builder.Configuration);
-var transportSecurity = TransportSecurityOptions.FromConfiguration(builder.Configuration);
+var endpointNetworkRestrictions = EndpointNetworkRestrictions.FromConfiguration(builder.Configuration, WebSettingNames.HealthNetworks);
+var transportSecurity = TransportSecurityOptions.FromConfiguration(builder.Configuration, WebSettingNames.AllowInsecure);
 builder.Services.AddSingleton(adminPath);
 builder.Services.AddSingleton(pathBase);
 builder.Services.AddSingleton(idpOptions);
@@ -176,7 +177,7 @@ var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
 };
-foreach (var network in ForwardedProxyNetworks.Parse(builder.Configuration[ForwardedProxyNetworks.Setting]))
+foreach (var network in ForwardedProxyNetworks.Parse(builder.Configuration[WebSettingNames.ForwardedNetworks], WebSettingNames.ForwardedNetworks))
 {
     forwardedHeadersOptions.KnownIPNetworks.Add(network);
 }
@@ -184,7 +185,7 @@ foreach (var network in ForwardedProxyNetworks.Parse(builder.Configuration[Forwa
 app.UseForwardedHeaders(forwardedHeadersOptions);
 
 // **サブパスを剥がしてから経路を照合する。** `UseRouting` を明示しないと、剥がす前の Path で照合してしまう
-app.UseIdpPathBase(pathBase);
+app.UseStrictPathBase(pathBase);
 app.UseRouting();
 app.UseEndpointNetworkRestrictions(endpointNetworkRestrictions);
 
