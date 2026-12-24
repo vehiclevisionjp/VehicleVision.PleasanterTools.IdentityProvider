@@ -189,6 +189,22 @@ public sealed class ParameterFilesTests : IDisposable
     }
 
     [Fact]
+    public void FILEが空白だけなら_絶対パスでないとして止める()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => ParameterFiles.ValuesFromFiles(Env(("IDP_X_FILE", " "))));
+
+        Assert.Contains("絶対パス", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 直接の値が空文字なら_FILEの指定だけが効く()
+    {
+        var values = ParameterFiles.ValuesFromFiles(Env(("IDP_X", ""), ("IDP_X_FILE", SecretFile("from-file"))));
+
+        Assert.Equal("from-file", values["IDP_X"]);
+    }
+
+    [Fact]
     public void 同じ設定を直接とFILEの両方で与えたら止める()
     {
         var error = Assert.Throws<InvalidOperationException>(() => ParameterFiles.ValuesFromFiles(Env(

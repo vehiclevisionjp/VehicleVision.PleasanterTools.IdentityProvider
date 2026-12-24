@@ -1,3 +1,4 @@
+using VehicleVision.PleasanterTools.Core.Web;
 using VehicleVision.PleasanterTools.IdentityProvider.Core.Pleasanter;
 using AccessRule = VehicleVision.PleasanterTools.IdentityProvider.Core.Admin.AccessRule;
 using AccessRules = VehicleVision.PleasanterTools.IdentityProvider.Core.Admin.AccessRules;
@@ -84,13 +85,13 @@ public sealed record IdpOptions
                 $"{IssuerSetting} must be an absolute http(s) URL without query or fragment. Current value: {issuer}");
         }
 
-        var transport = TransportSecurityOptions.FromConfiguration(configuration);
+        var transport = TransportSecurityOptions.FromConfiguration(configuration, WebSettingNames.AllowInsecure);
         if (issuerUri.Scheme == "http" && !transport.AllowInsecure && !issuerUri.IsLoopback
             && !string.Equals(issuerUri.Host, "localhost", StringComparison.OrdinalIgnoreCase))
         {
             // **ログイン画面とトークンを平文で流す構成は、運用者に明示させる。**
             throw new InvalidOperationException(
-                $"{IssuerSetting} must use https unless {TransportSecurityOptions.AllowInsecureSetting}=true "
+                $"{IssuerSetting} must use https unless {WebSettingNames.AllowInsecure}=true "
                 + "(loopback hosts are always allowed).");
         }
 
