@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using VehicleVision.PleasanterTools.Core.Web;
 
 namespace VehicleVision.PleasanterTools.IdentityProvider.Web.Services;
 
@@ -158,7 +159,7 @@ public static class ParameterFiles
     private const string EnvironmentPrefix = "IDP_";
 
     /// <summary>秘密のファイルに許す最大の大きさ（バイト）。証明書（PEM）が入る大きさ。</summary>
-    public const int MaximumFileSizeBytes = 64 * 1024;
+    public const int MaximumFileSizeBytes = SecretFiles.MaximumFileSizeBytes;
 
     private static Dictionary<string, string?> EnvironmentSnapshot()
     {
@@ -194,72 +195,17 @@ public static class ParameterFiles
     {
         ArgumentNullException.ThrowIfNull(environment);
 
-        var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (name, path) in environment)
-        {
-            if (!name.StartsWith(EnvironmentPrefix, StringComparison.OrdinalIgnoreCase)
-                || !name.EndsWith(FileSuffix, StringComparison.OrdinalIgnoreCase)
-                || name.Length <= EnvironmentPrefix.Length + FileSuffix.Length
-                || string.IsNullOrEmpty(path))
-            {
-                continue;
-            }
+        // ファイルの読み取りと受理の条件は Core.Web の SecretFiles。Core へ渡す前に、本アプリの従来の扱いへそろえる
+        var adjusted = environment
+            // Core は空文字も「指定あり」として併記を拒否する。本アプリは空文字を指定なしとするので、渡さない
+            .Where(variable => !string.IsNullOrEmpty(variable.Value))
+            // Core は空白だけの *_FILE を指定なしとする。本アプリは絶対パスでないとして拒否するので、相対パスの形で渡す
+            .Select(variable => string.IsNullOrWhiteSpace(variable.Value)
+                    && variable.Key.EndsWith(FileSuffix, StringComparison.OrdinalIgnoreCase)
+                ? new KeyValuePair<string, string?>(variable.Key, "." + variable.Value)
+                : variable);
 
-            var target = name[..^FileSuffix.Length];
-            if (environment.TryGetValue(target, out var direct) && !string.IsNullOrEmpty(direct))
-            {
-                throw new InvalidOperationException(
-                    $"環境変数 '{target}' と '{name}' は同時に指定できません。どちらか一方にしてください。");
-            }
-
-            values[target] = ReadFile(name, path);
-        }
-
-        return values;
-    }
-
-    private static string ReadFile(string name, string path)
-    {
-        if (!Path.IsPathFullyQualified(path))
-        {
-            throw new InvalidOperationException($"環境変数 '{name}' には絶対パスを指定してください。");
-        }
-
-        string value;
-        try
-        {
-            var file = new FileInfo(path);
-            if (!file.Exists)
-            {
-                throw new InvalidOperationException($"環境変数 '{name}' のファイルが見つかりません: {path}");
-            }
-
-            if (file.Length > MaximumFileSizeBytes)
-            {
-                throw new InvalidOperationException($"環境変数 '{name}' のファイルが大きすぎます（{MaximumFileSizeBytes / 1024} KB まで）: {path}");
-            }
-
-            value = File.ReadAllText(path);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        {
-            throw new InvalidOperationException(
-                $"環境変数 '{name}' のファイルを読み取れません: {path}（{exception.GetType().Name}）", exception);
-        }
-
-        // 末尾の改行を 1 つだけ落とす（echo やエディタが付ける）
-        if (value.EndsWith("\r\n", StringComparison.Ordinal))
-        {
-            value = value[..^2];
-        }
-        else if (value.EndsWith('\n'))
-        {
-            value = value[..^1];
-        }
-
-        return value.Length == 0
-            ? throw new InvalidOperationException($"環境変数 '{name}' のファイルは空です: {path}")
-            : value;
+        return SecretFiles.Read(adjusted, EnvironmentPrefix);
     }
 
     /// <summary>実際に置いてあるファイルの名前。</summary>

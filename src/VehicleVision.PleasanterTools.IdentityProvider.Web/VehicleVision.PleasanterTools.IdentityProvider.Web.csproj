@@ -8,6 +8,8 @@
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
     <!-- 秘密の暗号化（SecretProtector）と鍵ファイル（SecretKeyFile）。自社（Core リポジトリ） -->
     <PackageReference Include="VehicleVision.PleasanterTools.Core.Security" Version="0.8.0" />
+    <!-- サブパス配置・信頼プロキシ・送信元の制限・静的キャッシュ・HTTP 許可・*_FILE の読み取り。自社（Core リポジトリ） -->
+    <PackageReference Include="VehicleVision.PleasanterTools.Core.Web" Version="0.8.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -41,6 +43,8 @@
     <Using Include="VehicleVision.PleasanterTools.Core.Data" />
     <!-- 秘密の暗号化は Core.Security（NuGet）へ集約した。自前の SecretProtector は無い -->
     <Using Include="VehicleVision.PleasanterTools.Core.Security" />
+    <!-- Core.Web が同名の型（互換の委譲）を持つため、Core.Security の型を別名で明示する -->
+    <Using Include="VehicleVision.PleasanterTools.Core.Security.SecretProtector" Alias="SecretProtector" />
   </ItemGroup>
 
 </Project>

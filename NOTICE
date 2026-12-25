@@ -20,6 +20,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
     （DB の基盤。接続・暗号化検査・DbTime・マイグレーションと排他・SqlDialect の汎用部分。Dapper・FluentMigrator・DB ドライバは、これが推移的に伴う）
   VehicleVision.PleasanterTools.Core.Security 0.8.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （暗号化の部品。署名鍵の秘密部分の暗号化（SecretProtector）と、秘密の鍵を書く JSON ファイルの扱い（SecretKeyFile）。BCL だけで動き、NuGet の依存は無い。Issue #165）
+  VehicleVision.PleasanterTools.Core.Web 0.8.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+    （Web 層の部品。本アプリは、サブパス配置・信頼プロキシ・送信元の制限・静的配信のキャッシュ・HTTP 許可の設定・*_FILE の読み取りを使う。
+      ASP.NET Core の共有フレームワークを使い、NuGet の依存として Otp.NET と Fido2 を推移的に伴う。Issue #199）
+  Otp.NET 1.4.1 / MIT / https://github.com/kspearrin/Otp.NET
+    （Core.Web が推移的に伴う）
+  Fido2 4.3.3 / MIT / https://www.nuget.org/packages/Fido2/4.3.3
+    （Core.Web が推移的に伴う。本アプリはパスキーの API を使わないが、配布物へ伴う。
+      推移的に Fido2.Models 4.3.3（MIT）・NSec.Cryptography 25.4.0（MIT）を伴う。
+      NSec.Cryptography は、ネイティブの libsodium 1.0.20.1（ISC。https://www.nuget.org/packages/libsodium/1.0.20.1）を runtimes として伴う。
+      ライセンスの確認は Questionnaire の NOTICE の記録と同じ版）
   Dapper 2.1.100 / Apache-2.0 / https://www.nuget.org/packages/Dapper
   FluentMigrator 8.0.1 / Apache-2.0 / https://www.nuget.org/packages/FluentMigrator
   FluentMigrator.Runner 8.0.1 / Apache-2.0
