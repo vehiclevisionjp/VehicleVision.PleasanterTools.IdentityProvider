@@ -211,7 +211,7 @@
     min-height: 100vh;
   }
 
-  // ヘッダーは鉄紺・白文字（ライト・ダークとも）
+  // Questionnaire と同じ面色の管理ヘッダー
   .top {
     display: flex;
     flex-wrap: wrap;
@@ -219,13 +219,12 @@
     gap: var(--space-4);
     min-height: 56px;
     padding: var(--space-2) var(--space-6);
-    border-bottom: 1px solid var(--color-primary-edge);
-    background: var(--color-primary);
-    color: var(--color-on-fill);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
 
-    // 鉄紺の上は白いリング
     :global(:focus-visible) {
-      outline-color: var(--color-on-fill);
+      outline-color: var(--color-primary-text);
     }
   }
 
