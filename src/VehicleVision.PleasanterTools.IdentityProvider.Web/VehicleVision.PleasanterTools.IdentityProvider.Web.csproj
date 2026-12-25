@@ -7,9 +7,9 @@
     <!-- OIDC の ID トークン・アクセストークン（JWT）の署名。MIT -->
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
     <!-- 秘密の暗号化（SecretProtector）と鍵ファイル（SecretKeyFile）。自社（Core リポジトリ） -->
-    <PackageReference Include="VehicleVision.PleasanterTools.Core.Security" Version="0.8.0" />
+    <PackageReference Include="VehicleVision.PleasanterTools.Core.Security" Version="0.9.0" />
     <!-- サブパス配置・信頼プロキシ・送信元の制限・静的キャッシュ・HTTP 許可・*_FILE の読み取り。自社（Core リポジトリ） -->
-    <PackageReference Include="VehicleVision.PleasanterTools.Core.Web" Version="0.8.0" />
+    <PackageReference Include="VehicleVision.PleasanterTools.Core.Web" Version="0.9.0" />
   </ItemGroup>
 
   <ItemGroup>
